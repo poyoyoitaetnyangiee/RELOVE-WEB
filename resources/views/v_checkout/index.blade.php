@@ -1,6 +1,6 @@
 @extends('v_layouts.app')
 
-@section('title','Checkout')
+@section('title','Checkout —')
 
 @section('content')
 
@@ -93,6 +93,7 @@
         <input type="hidden" name="shipping_service" id="selectedService">
         <input type="hidden" name="shipping_cost"    id="selectedCost">
         <input type="hidden" name="payment_method" value="midtrans">
+        <input type="hidden" name="negotiation_id" value="{{ $negotiationId ?? '' }}">
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
 
@@ -106,8 +107,8 @@
                         <div class="flex gap-4 {{ !$loop->last ? 'border-b pb-4 mb-4' : '' }}">
                             {{-- Foto produk --}}
                             <div class="flex-shrink-0">
-                                @if($cart->product->image)
-                                    <img src="{{ asset('storage/' . $cart->product->image) }}"
+                                @if(!empty($cart->product->images))
+                                    <img src="{{ asset('storage/' . $cart->product->images[0]) }}"
                                          alt="{{ $cart->product->name }}"
                                          class="w-20 h-20 object-cover rounded-lg border border-gray-100">
                                 @else
@@ -117,7 +118,7 @@
                                 @endif
                             </div>
                             <div class="flex-1 min-w-0">
-                                <h2 class="font-semibold text-gray-900 truncate">{{ $cart->product->name }}</h2>
+                                <h2 class="font-semibold text-gray-900 truncate" data-produk-nama="{{ $cart->product->name }}">{{ $cart->product->name }}</h2>
                                 <p class="text-sm text-gray-400 mt-0.5">Toko: {{ $cart->product->user->name }}</p>
                                 <p class="text-sm text-gray-400">Qty: {{ $cart->quantity }}</p>
                             </div>
@@ -303,6 +304,8 @@
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src="{{ config('midtrans.is_production') ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js' }}"
+        data-client-key="{{ config('midtrans.client_key') }}"></script>
 
 <script>
     const subtotal = {{ $subtotal }};
@@ -467,8 +470,74 @@
     });
 
     function submitPembayaran() {
-        $('#checkoutForm').submit();
-    }
+    const $btn = $('#paymentModal button[onclick="submitPembayaran()"]');
+
+    // cegah klik dobel
+    if ($btn.prop('disabled')) return;
+
+    $btn.prop('disabled', true).html('⏳ Memproses...');
+
+    $.ajax({
+        url: $('#checkoutForm').attr('action'),
+        method: 'POST',
+        data: $('#checkoutForm').serialize(),
+        timeout: 30000, // 30 detik — kalau lebih, anggap gagal supaya tidak stuck selamanya
+        headers: {
+            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
+            'Accept': 'application/json'
+        },
+        success: function(response) {
+            console.log('Checkout response:', response); // cek di console browser
+
+            if (response.success && response.snap_token) {
+                if (typeof snap === 'undefined') {
+                    alert('Snap.js belum termuat. Refresh halaman dan coba lagi.');
+                    $btn.prop('disabled', false).html('💳 Bayar Sekarang');
+                    return;
+                }
+
+                snap.pay(response.snap_token, {
+                    onSuccess: function() {
+                        window.location.href = '/orders/purchases';
+                    },
+                    onPending: function() {
+                        window.location.href = '/orders/purchases';
+                    },
+                    onError: function(result) {
+                        console.error('Snap error:', result);
+                        alert('Pembayaran gagal. Silakan coba lagi.');
+                        $btn.prop('disabled', false).html('💳 Bayar Sekarang');
+                    },
+                    onClose: function() {
+                        $btn.prop('disabled', false).html('💳 Bayar Sekarang');
+                    }
+                });
+
+                // Reset tombol setelah snap.pay dipanggil, supaya tidak stuck
+                // kalau popup Midtrans gagal terbuka karena diblokir browser
+                $btn.prop('disabled', false).html('💳 Bayar Sekarang');
+
+            } else {
+                alert(response.message || 'Gagal membuat pesanan.');
+                $btn.prop('disabled', false).html('💳 Bayar Sekarang');
+            }
+        },
+        error: function(xhr, status) {
+            console.error('Checkout AJAX error:', status, xhr.responseText);
+
+            let msg = 'Gagal membuat pesanan. Coba lagi.';
+            if (status === 'timeout') {
+                msg = 'Server terlalu lama merespons. Coba lagi.';
+            } else if (xhr.status === 422 && xhr.responseJSON?.errors) {
+                msg = Object.values(xhr.responseJSON.errors).flat().join('\n');
+            } else if (xhr.responseJSON?.message) {
+                msg = xhr.responseJSON.message;
+            }
+            alert(msg);
+            $btn.prop('disabled', false).html('💳 Bayar Sekarang');
+        }
+    });
+}
 </script>
 
 @endsection

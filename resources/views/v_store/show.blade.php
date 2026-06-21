@@ -55,6 +55,15 @@
                         </span>
                     </div>
 
+                    <div>
+                        <span class="font-bold text-lg text-amber-500">
+                            ★ {{ $totalReviews > 0 ? number_format($averageRating, 1) : '-' }}
+                        </span>
+                        <span class="text-gray-500">
+                            ({{ $totalReviews }} ulasan)
+                        </span>
+                    </div>
+
                 </div>
 
                 {{-- Bio --}}
@@ -109,15 +118,22 @@
 
         <div class="flex gap-8">
 
-            <button class="pb-3 border-b-2 border-black font-semibold">
+            <button type="button" id="tab-btn-shop" onclick="switchStoreTab('shop')"
+                    class="pb-3 border-b-2 border-black font-semibold">
                 Shop
+            </button>
+
+            <button type="button" id="tab-btn-reviews" onclick="switchStoreTab('reviews')"
+                    class="pb-3 border-b-2 border-transparent text-gray-500 font-semibold">
+                Ulasan ({{ $totalReviews }})
             </button>
 
         </div>
 
     </div>
 
-    {{-- PRODUCTS --}}
+    {{-- TAB: SHOP --}}
+    <div id="tab-content-shop">
     @if($products->count())
 
         <div class="grid grid-cols-2 md:grid-cols-4 gap-5">
@@ -193,5 +209,116 @@
 
     @endif
 
+    </div>
+    {{-- END TAB: SHOP --}}
+
+    {{-- TAB: ULASAN --}}
+    <div id="tab-content-reviews" class="hidden">
+
+        @if($reviews->count())
+
+            <div class="space-y-6 max-w-3xl">
+
+                @foreach($reviews as $review)
+                    <div class="flex gap-4 pb-6 border-b border-gray-100 last:border-0">
+
+                        {{-- Avatar pengulas --}}
+                        <div class="flex-shrink-0">
+                            @if($review->user?->avatar)
+                                <img src="{{ Storage::url($review->user->avatar) }}"
+                                     class="w-10 h-10 rounded-full object-cover"
+                                     alt="{{ $review->user->name }}">
+                            @else
+                                <div class="w-10 h-10 rounded-full bg-pink-100 flex items-center justify-center text-sm font-bold text-pink-500">
+                                    {{ strtoupper(substr($review->user->name ?? '?', 0, 1)) }}
+                                </div>
+                            @endif
+                        </div>
+
+                        <div class="flex-1">
+                            <div class="flex items-center justify-between flex-wrap gap-1">
+                                <p class="font-semibold text-gray-800 text-sm">
+                                    {{ $review->user->name ?? 'Pengguna' }}
+                                </p>
+                                <p class="text-xs text-gray-400">
+                                    {{ $review->created_at->format('d M Y') }}
+                                </p>
+                            </div>
+
+                            <div class="flex items-center gap-1 mt-1 text-amber-500 text-sm">
+                                @for($i = 1; $i <= 5; $i++)
+                                    <span class="{{ $i > $review->rating ? 'text-gray-200' : '' }}">★</span>
+                                @endfor
+                            </div>
+
+                            @if($review->comment)
+                                <p class="text-sm text-gray-600 mt-2">
+                                    {{ $review->comment }}
+                                </p>
+                            @endif
+
+                            @if($review->product)
+                                <p class="text-xs text-gray-400 mt-2">
+                                    Produk: {{ $review->product->name }}
+                                </p>
+                            @endif
+                        </div>
+
+                    </div>
+                @endforeach
+
+            </div>
+
+            <div class="mt-10 max-w-3xl">
+                {{ $reviews->links() }}
+            </div>
+
+        @else
+
+            <div class="text-center py-20">
+
+                <div class="text-7xl mb-4">
+                    ⭐
+                </div>
+
+                <h3 class="text-xl font-semibold text-gray-700">
+                    Belum ada ulasan
+                </h3>
+
+                <p class="text-gray-500 mt-2">
+                    Toko ini belum punya ulasan dari pembeli.
+                </p>
+
+            </div>
+
+        @endif
+
+    </div>
+    {{-- END TAB: ULASAN --}}
+
 </div>
+
+<script>
+    function switchStoreTab(tab) {
+        const shopContent    = document.getElementById('tab-content-shop');
+        const reviewsContent = document.getElementById('tab-content-reviews');
+        const shopBtn        = document.getElementById('tab-btn-shop');
+        const reviewsBtn     = document.getElementById('tab-btn-reviews');
+
+        const active   = 'border-b-2 border-black font-semibold';
+        const inactive = 'border-b-2 border-transparent text-gray-500 font-semibold';
+
+        if (tab === 'reviews') {
+            shopContent.classList.add('hidden');
+            reviewsContent.classList.remove('hidden');
+            shopBtn.className = 'pb-3 ' + inactive;
+            reviewsBtn.className = 'pb-3 ' + active;
+        } else {
+            reviewsContent.classList.add('hidden');
+            shopContent.classList.remove('hidden');
+            reviewsBtn.className = 'pb-3 ' + inactive;
+            shopBtn.className = 'pb-3 ' + active;
+        }
+    }
+</script>
 @endsection

@@ -1,6 +1,6 @@
 @extends('v_layouts.app')
 
-@section('title', 'Alamat Penjemputan')
+@section('title', 'Alamat Penjemputan —')
 
 @section('content')
 

@@ -62,8 +62,35 @@ class DashboardController extends Controller
         }
         
         // Filter by category
+        // Catatan: parameter "category" bisa datang dari dua tempat berbeda:
+        // 1) Dropdown "Kategori" di form Explore -> kirim category_id (angka), contoh: 2
+        // 2) Menu nav atas (Wanita/Pria/Aksesoris/Branded/Sale) -> kirim slug/kata kunci, contoh: "fashion-wanita", "branded", "sale"
         if ($request->has('category') && $request->category != '') {
-            $query->where('category_id', $request->category);
+            $categoryParam = $request->category;
+
+            if ($categoryParam === 'sale') {
+                // "Sale" bukan kategori, tapi produk yang sedang diskon
+                // (harga jual lebih rendah dari harga asli)
+                $query->whereNotNull('original_price')
+                      ->whereColumn('price', '<', 'original_price');
+            } elseif ($categoryParam === 'branded') {
+                // "Branded" bukan kategori, tapi produk dengan brand
+                // yang termasuk daftar brand ternama. Edit daftar ini
+                // sesuai kebutuhan toko.
+                $brandedBrands = [
+                    'Zara', 'H&M', 'Uniqlo', 'Adidas', 'Nike', 'Levi\'s',
+                    'Forever 21', 'Gucci', 'Louis Vuitton', 'Chanel',
+                ];
+                $query->whereIn('brand', $brandedBrands);
+            } elseif (is_numeric($categoryParam)) {
+                // Datang dari dropdown filter Explore (category_id)
+                $query->where('category_id', $categoryParam);
+            } else {
+                // Datang dari menu nav atas (slug kategori)
+                $query->whereHas('category', function ($q) use ($categoryParam) {
+                    $q->where('slug', $categoryParam);
+                });
+            }
         }
         
         // Filter by brand

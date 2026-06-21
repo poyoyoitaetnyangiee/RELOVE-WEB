@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Auth;
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>RE-LOVE - @yield('title')</title>
+    <title>@yield('title') RE-LOVE</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -173,6 +173,61 @@ use Illuminate\Support\Facades\Auth;
             color: var(--dark);
             letter-spacing: -0.02em;
         }
+
+        /* === PRODUCT CARD (dipakai di dashboard, explore, dan produk terkait) === */
+.plv-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+}
+@media (max-width: 768px) {
+    .plv-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+}
+
+.plv-card {
+    display: block;
+    text-decoration: none;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #efefef;
+    background: #fff;
+    transition: transform .25s ease, box-shadow .25s ease;
+    color: inherit;
+}
+.plv-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(0,0,0,.1);
+}
+.plv-card-img-wrap {
+    position: relative;
+    overflow: hidden;
+    background: #f5f5f5;
+}
+.plv-card-img-wrap img {
+    width: 100%;
+    aspect-ratio: 1/1;
+    object-fit: cover;
+    display: block;
+    transition: transform .3s ease;
+}
+.plv-card:hover .plv-card-img-wrap img { transform: scale(1.04); }
+
+.card-disc-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    background: #e91e8c;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 20px;
+}
+.plv-card-body { padding: 10px 12px 14px; }
+.card-brand  { font-size: 11px; font-weight: 600; color: #7c3aed; display: block; margin-bottom: 3px; }
+.card-name   { font-size: 13px; font-weight: 600; color: #111; line-height: 1.4; margin-bottom: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card-price  { font-size: 14px; font-weight: 800; color: #e91e8c; }
+.card-orig   { font-size: 11px; color: #bbb; text-decoration: line-through; margin-top: 2px; }
  
         /* === SKELETON LOADING === */
         @keyframes shimmer {

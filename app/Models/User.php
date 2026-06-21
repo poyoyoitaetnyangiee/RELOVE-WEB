@@ -11,19 +11,20 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     protected $fillable = [
-    'name', 
-    'email',
-    'password', 
-    'phone', 
-    'address', 
-    'city',
-    'rajaongkir_city_id',      
-    'rajaongkir_city_label', 
-    'avatar', 
-    'store_name', 
-    'store_description',
-    'is_seller',
-    'google_id'
+        'name', 
+        'email',
+        'password', 
+        'phone', 
+        'address', 
+        'city',
+        'rajaongkir_city_id',      
+        'rajaongkir_city_label', 
+        'avatar', 
+        'store_name', 
+        'store_description',
+        'is_seller',
+        'google_id',
+        'role',
     ];
 
     protected $hidden = [
@@ -45,4 +46,18 @@ class User extends Authenticatable
         return $this->hasMany(Order::class);
     }
 
+    public function reviewsGiven()
+    {
+        return $this->hasMany(Review::class, 'user_id');
+    }
+
+    public function reviewsReceived()
+    {
+        return $this->hasMany(Review::class, 'seller_id');
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
 }

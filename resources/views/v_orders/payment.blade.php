@@ -1,6 +1,6 @@
 @extends('v_layouts.app')
 
-@section('title', 'Pembayaran')
+@section('title', 'Pembayaran  —')
 
 @section('content')
 <div class="max-w-lg mx-auto py-10">

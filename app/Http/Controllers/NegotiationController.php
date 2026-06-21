@@ -140,16 +140,37 @@ public function checkout($id)
 
 public function checkoutForm($id)
 {
-    $nego = Negotiation::with('product')
-        ->findOrFail($id);
+    $nego = Negotiation::with('product.user')->findOrFail($id);
 
     if ($nego->buyer_id != Auth::id()) {
         abort(403);
     }
 
-    return view(
-        'checkout.index',
-        compact('nego')
-    );
+    if ($nego->status != 'accepted') {
+        return back()->with('error', 'Nego ini belum diterima penjual.');
+    }
+
+    if ($nego->is_checked_out) {
+        return redirect()->route('orders.purchases')
+            ->with('error', 'Nego ini sudah di-checkout sebelumnya.');
+    }
+
+    $seller = $nego->product->user;
+
+    // "Cart" virtual berisi 1 produk hasil nego, harga = harga nego
+    $fakeCart = (object) [
+        'id'       => null,
+        'quantity' => 1,
+        'product'  => $nego->product,
+    ];
+
+    return view('v_checkout.index', [
+        'carts'           => collect([$fakeCart]),
+        'subtotal'        => $nego->offer_price,   // ⬅️ pakai harga nego, bukan harga produk asli
+        'seller_id'       => $seller->id,
+        'sellerCityId'    => $seller->rajaongkir_city_id ?? null,
+        'sellerCityLabel' => $seller->rajaongkir_city_label ?? null,
+        'negotiationId'   => $nego->id,
+    ]);
 }
 }

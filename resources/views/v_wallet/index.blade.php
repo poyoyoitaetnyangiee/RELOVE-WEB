@@ -1,6 +1,6 @@
 @extends('v_layouts.app')
 
-@section('title', 'Wallet - Preloved')
+@section('title', 'Wallet —')
 
 @section('content')
 <div class="max-w-3xl mx-auto py-8 px-4">

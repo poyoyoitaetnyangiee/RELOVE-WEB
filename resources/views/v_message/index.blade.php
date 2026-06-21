@@ -1,10 +1,10 @@
 @extends('v_layouts.app')
 
-@section('title', 'Pesan Nego')
+@section('title', 'Pesan Nego —')
 
 @section('content')
 
-<div class="max-w-4xl mx-auto">
+<div class="max-w-4xl mx-auto py-8 px-4">
 
     <div class="flex items-center justify-between mb-6">
         <h1 class="text-2xl font-bold">
@@ -103,20 +103,16 @@
 
     @empty
 
-        <div class="bg-white border rounded-xl p-10 text-center">
-
-            <div class="text-5xl mb-3">
-                📭
+        {{-- ======== EMPTY STATE (samakan dengan Cart) ======== --}}
+        <div class="flex flex-col items-center justify-center py-32 text-center">
+            <div class="bg-gray-100 rounded-full p-6 mb-4">
+                <svg class="w-10 h-10 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.4">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                          d="M3 8l9 6 9-6M5 6h14a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2z" />
+                </svg>
             </div>
-
-            <h3 class="font-semibold text-lg text-gray-700">
-                Belum Ada Nego Masuk
-            </h3>
-
-            <p class="text-gray-500 mt-1">
-                Penawaran dari pembeli akan muncul di sini.
-            </p>
-
+            <p class="font-semibold text-gray-800 text-base">Belum Ada Nego Masuk</p>
+            <p class="text-sm text-gray-400 mt-1">Penawaran dari pembeli akan muncul di sini.</p>
         </div>
 
     @endforelse

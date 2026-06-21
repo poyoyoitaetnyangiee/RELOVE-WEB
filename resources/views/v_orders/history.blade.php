@@ -3,40 +3,51 @@
 @section('title', (isset($type) && $type == 'purchases') ? 'Pembelian - RE-LOVE' : 'Pesanan Terjual - RE-LOVE')
 
 @section('content')
+@push('styles')
+<style>
+    /* ===== Star rating widget (radio-based, no JS needed) ===== */
+    .star-rating {
+        display: inline-flex;
+        flex-direction: row-reverse;
+        gap: 2px;
+    }
+    .star-rating input {
+        position: absolute;
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+    .star-rating label {
+        cursor: pointer;
+        font-size: 26px;
+        line-height: 1;
+        color: #e5e7eb; /* gray-200 */
+        transition: color 0.15s ease;
+    }
+    .star-rating input:checked ~ label,
+    .star-rating label:hover,
+    .star-rating label:hover ~ label {
+        color: #f59e0b; /* amber-500 */
+    }
+    .star-rating-readonly {
+        display: inline-flex;
+        gap: 2px;
+        font-size: 18px;
+        line-height: 1;
+        color: #e5e7eb;
+    }
+    .star-rating-readonly .filled {
+        color: #f59e0b;
+    }
+</style>
+@endpush
 <div class="max-w-5xl mx-auto py-8 px-4">
     <div class="flex gap-6 items-start">
 
-        {{-- SIDEBAR KIRI --}}
-        <div class="w-44 flex-shrink-0">
-            <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm">
-                <a href="{{ route('orders.index') }}"
-                   class="flex items-center gap-3 px-4 py-3 text-sm transition-colors
-                       {{ (!isset($type) || $type == 'sales')
-                           ? 'bg-gray-100 font-semibold text-gray-900'
-                           : 'text-gray-500 hover:bg-gray-50 hover:text-gray-800' }}">
-                    <svg class="w-5 h-5 flex-shrink-0
-                             {{ (!isset($type) || $type == 'sales') ? 'text-gray-800' : 'text-gray-400' }}"
-                         fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                        <path stroke-linecap="round" stroke-linejoin="round"
-                              d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <span>Terjual</span>
-                </a>
-                <a href="{{ route('orders.purchases') }}"
-                   class="flex items-center gap-3 px-4 py-3 text-sm transition-colors
-                       {{ isset($type) && $type == 'purchases'
-                           ? 'bg-gray-100 font-semibold text-gray-900'
-                           : 'text-gray-500 hover:bg-gray-50 hover:text-gray-800' }}">
-                    <svg class="w-5 h-5 flex-shrink-0
-                             {{ (isset($type) && $type == 'purchases') ? 'text-gray-800' : 'text-gray-400' }}"
-                         fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                        <path stroke-linecap="round" stroke-linejoin="round"
-                              d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-                    </svg>
-                    <span>Dibeli</span>
-                </a>
-            </div>
-        </div>
+        {{-- ==============================
+             SIDEBAR KIRI: Dashboard / Terjual / Dibeli
+             ============================== --}}
+        @include('v_orders._sidebar')
 
         {{-- KONTEN KANAN --}}
         <div class="flex-1 bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
@@ -119,17 +130,43 @@
                             </div>
 
                             {{-- Item Produk --}}
+                            {{-- Item Produk --}}
                             @foreach($order->items as $item)
                                 <div class="flex gap-4 mb-4 pb-4 border-b border-gray-50 last:border-0 last:mb-0 last:pb-0">
-                                    <img src="{{ asset('storage/' . json_decode($item->product->images)[0]) }}"
+                                    <img src="{{ asset('storage/' . ($item->product->images)[0]) }}"
                                          alt="{{ $item->product->name }}"
                                          class="w-16 h-16 object-cover rounded-xl flex-shrink-0">
-                                    <div>
+                                    <div class="flex-1">
                                         <p class="font-semibold text-gray-800 text-sm">{{ $item->product->name }}</p>
                                         <p class="text-gray-500 text-sm mt-0.5">Jumlah: {{ $item->quantity }}</p>
                                         <p class="text-pink-500 font-bold text-sm mt-0.5">
                                             Rp {{ number_format($item->price, 0, ',', '.') }}
                                         </p>
+
+                                        {{-- ===== ULASAN (khusus Dibeli & Selesai) ===== --}}
+                                        @if(isset($type) && $type == 'purchases' && $order->status == 'completed')
+                                            <div class="mt-2">
+                                                @if($item->review)
+                                                    <div class="flex items-center gap-2">
+                                                        <span class="star-rating-readonly">
+                                                            @for($i = 1; $i <= 5; $i++)
+                                                                <span class="{{ $i <= $item->review->rating ? 'filled' : '' }}">★</span>
+                                                            @endfor
+                                                        </span>
+                                                        <span class="text-xs text-gray-400">Ulasan kamu</span>
+                                                    </div>
+                                                    @if($item->review->comment)
+                                                        <p class="text-xs text-gray-500 mt-1 italic">"{{ $item->review->comment }}"</p>
+                                                    @endif
+                                                @else
+                                                    <button type="button"
+                                                        onclick="openInvoice('modal-review-{{ $item->id }}')"
+                                                        class="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-semibold transition">
+                                                        ⭐ Beri Ulasan
+                                                    </button>
+                                                @endif
+                                            </div>
+                                        @endif
                                     </div>
                                 </div>
                             @endforeach
@@ -288,7 +325,7 @@
                                         <div class="space-y-3">
                                             @foreach($order->items as $item)
                                                 <div class="flex gap-3 items-center">
-                                                    <img src="{{ asset('storage/' . json_decode($item->product->images)[0]) }}"
+                                                    <img src="{{ asset('storage/' . ($item->product->images)[0]) }}"
                                                          alt="{{ $item->product->name }}"
                                                          class="w-12 h-12 object-cover rounded-lg flex-shrink-0">
                                                     <div class="flex-1">
@@ -343,6 +380,80 @@
                         </div>
                         @endif
                         {{-- END MODAL INVOICE --}}
+
+                        {{-- ==============================
+                             MODAL ULASAN (per item, Dibeli & Selesai)
+                             ============================== --}}
+                        @if(isset($type) && $type == 'purchases' && $order->status == 'completed')
+                            @foreach($order->items as $item)
+                                @if(!$item->review)
+                                <div id="modal-review-{{ $item->id }}"
+                                     class="fixed inset-0 z-50 hidden items-center justify-center p-4"
+                                     style="background: rgba(0,0,0,0.45);">
+                                    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+
+                                        <div class="flex justify-between items-center px-6 py-4 border-b border-gray-100">
+                                            <h2 class="font-semibold text-gray-800 text-base">Beri Ulasan</h2>
+                                            <button type="button" onclick="closeInvoice('modal-review-{{ $item->id }}')"
+                                                    class="text-gray-400 hover:text-gray-600 transition">
+                                                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                                </svg>
+                                            </button>
+                                        </div>
+
+                                        <form action="{{ route('reviews.store') }}" method="POST" class="px-6 py-5 space-y-4">
+                                            @csrf
+                                            <input type="hidden" name="order_item_id" value="{{ $item->id }}">
+
+                                            <div class="flex items-center gap-3">
+                                                <img src="{{ asset('storage/' . ($item->product->images)[0]) }}"
+                                                     alt="{{ $item->product->name }}"
+                                                     class="w-12 h-12 object-cover rounded-lg flex-shrink-0">
+                                                <p class="text-sm font-semibold text-gray-800">{{ $item->product->name }}</p>
+                                            </div>
+
+                                            <div>
+                                                <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                                                    Rating
+                                                </label>
+                                                <div class="star-rating">
+                                                    @for($i = 5; $i >= 1; $i--)
+                                                        <input type="radio" id="star{{ $i }}-{{ $item->id }}"
+                                                               name="rating" value="{{ $i }}" required>
+                                                        <label for="star{{ $i }}-{{ $item->id }}" title="{{ $i }}">★</label>
+                                                    @endfor
+                                                </div>
+                                            </div>
+
+                                            <div>
+                                                <label for="comment-{{ $item->id }}"
+                                                       class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                                                    Komentar (opsional)
+                                                </label>
+                                                <textarea id="comment-{{ $item->id }}" name="comment" rows="3" maxlength="1000"
+                                                    class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
+                                                    placeholder="Ceritakan pengalamanmu dengan produk ini..."></textarea>
+                                            </div>
+
+                                            <div class="flex justify-end gap-2 pt-1">
+                                                <button type="button" onclick="closeInvoice('modal-review-{{ $item->id }}')"
+                                                        class="px-4 py-2 text-sm text-gray-500 hover:text-gray-700 border border-gray-200 hover:border-gray-300 rounded-xl transition">
+                                                    Batal
+                                                </button>
+                                                <button type="submit"
+                                                        class="px-4 py-2 text-sm font-semibold text-white bg-amber-500 hover:bg-amber-600 rounded-xl transition">
+                                                    Kirim Ulasan
+                                                </button>
+                                            </div>
+                                        </form>
+
+                                    </div>
+                                </div>
+                                @endif
+                            @endforeach
+                        @endif
+                        {{-- END MODAL ULASAN --}}
 
                     @endforeach
                 </div>

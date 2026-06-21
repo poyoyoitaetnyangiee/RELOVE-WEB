@@ -1,6 +1,6 @@
 @extends('v_layouts.app')
 
-@section('title', 'Explore Produk')
+@section('title', 'Explore Produk —')
 
 @section('content')
 <div class="max-w-7xl mx-auto">
@@ -57,7 +57,7 @@
     <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
         @forelse($products as $product)
             <div class="bg-white rounded-xl shadow-lg overflow-hidden card-hover transition">
-                <img src="{{ asset('storage/' . json_decode($product->images)[0]) }}" 
+                <img src="{{ asset('storage/' . ($product->images)[0]) }}" 
                      alt="{{ $product->name }}"
                      class="w-full h-48 object-cover">
                 <div class="p-4">

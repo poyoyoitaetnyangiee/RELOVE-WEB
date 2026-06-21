@@ -9,10 +9,13 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\StoreController;
 use App\Http\Controllers\SellerController;
+use App\Http\Controllers\SellerDashboardController;
 use App\Http\Controllers\NegotiationController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\WalletController;
 use App\Http\Controllers\RajaOngkirControllerV2;
+use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\AdminController;
 
 // Guest routes
 Route::middleware('guest')->group(function () {
@@ -61,7 +64,7 @@ Route::get('/categories/{category}', [ProductController::class, 'category'])->na
     Route::delete('/cart/remove/{cart}', [CartController::class, 'remove'])->name('cart.remove');
     
     // Orders
-    Route::get('/orders/history', [OrderController::class, 'history'])->name('orders.index');
+    Route::get('/orders/history', [OrderController::class, 'history'])->name('orders.history');
     Route::post('/checkout', [OrderController::class, 'checkout'])->name('checkout');
     
 
@@ -145,6 +148,10 @@ Route::get(
     [OrderController::class, 'sellerOrders']
 )->name('seller.orders');
 
+Route::get('/seller/dashboard', [SellerDashboardController::class, 'index'])
+    ->name('seller.dashboard')
+    ->middleware('auth');
+
 Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');         // Terjual
 Route::get('/orders/purchases', [OrderController::class, 'purchases'])->name('orders.purchases'); // Dibeli
 
@@ -154,6 +161,7 @@ Route::post('/orders/{order}/confirm',  [OrderController::class, 'confirm'])->na
 Route::post('/orders/{order}/ship',     [OrderController::class, 'ship'])->name('orders.ship');
 Route::post('/orders/{order}/complete', [OrderController::class, 'complete'])->name('orders.complete');
 Route::post('/orders/{order}/cancel',   [OrderController::class, 'cancel'])->name('orders.cancel');
+Route::post('/reviews', [ReviewController::class, 'store'])->name('reviews.store');
 });
 
 // cek_raja_ongkir_v2
@@ -166,3 +174,17 @@ Route::post('/ongkir/calculate', [RajaOngkirControllerV2::class, 'calculateOngki
 // Webhook Midtrans — HARUS di luar middleware auth
 Route::post('/midtrans/callback', [OrderController::class, 'handleMidtransCallback'])
     ->name('midtrans.callback');
+
+    Route::get('/negotiation/{id}/checkout', [NegotiationController::class, 'checkoutForm'])
+    ->name('negotiation.checkout.form');
+
+
+Route::middleware(['auth', 'is_admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::get('/beranda', [AdminController::class, 'index'])->name('dashboard');
+        Route::get('/users', [AdminController::class, 'users'])->name('users');
+        Route::get('/products', [AdminController::class, 'products'])->name('products');
+        Route::get('/reports', [AdminController::class, 'reports'])->name('reports');
+    });

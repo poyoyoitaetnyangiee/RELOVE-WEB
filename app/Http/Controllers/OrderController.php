@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Cart;
 use App\Models\Order;
+use App\Models\Negotiation;
 use App\Models\OrderItem;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
@@ -86,7 +87,7 @@ class OrderController extends Controller
         'subtotal',
         'seller_id',
         'sellerCityId',
-        'sellerCityLabel'  // ✅ tambahkan ini
+        'sellerCityLabel'  
     ));
 }
 
@@ -102,51 +103,96 @@ class OrderController extends Controller
         'shipping_cost'    => 'required|numeric|min:0',
     ]);
 
-    $seller_id = $request->input('seller_id');
+    $seller_id     = $request->input('seller_id');
+    $negotiationId = $request->input('negotiation_id');
+    $shippingCost  = (int) $request->input('shipping_cost', 0);
 
-    $carts = Cart::with('product')
-        ->where('user_id', auth()->id())
-        ->whereHas('product', function ($q) use ($seller_id) {
-            $q->where('user_id', $seller_id);
-        })
-        ->get();
+    if ($negotiationId) {
+        // ===== Checkout dari hasil NEGO =====
+        $nego = Negotiation::with('product')->findOrFail($negotiationId);
 
-    if ($carts->isEmpty()) {
-        return redirect()->back()->with('error', 'Keranjang kosong!');
-    }
+        if ($nego->buyer_id != auth()->id()) {
+            abort(403);
+        }
 
-    $subtotal     = $carts->sum(fn($cart) => $cart->product->price * $cart->quantity);
-    $shippingCost = (int) $request->input('shipping_cost', 0);
-    $totalAmount  = $subtotal + $shippingCost;
+        if ($nego->status != 'accepted' || $nego->is_checked_out) {
+            return redirect()->back()->with('error', 'Nego ini tidak bisa di-checkout.');
+        }
 
-    // ── Buat Order (status pending, belum bayar) ──────────────────────
-    $order = Order::create([
-        'user_id'          => auth()->id(),
-        'order_number'     => 'ORD-' . time(),
-        'total_amount'     => $totalAmount,
-        'shipping_address' => $request->shipping_address,
-        'courier'          => $request->courier,
-        'shipping_cost'    => $shippingCost,
-        'payment_method'   => $request->payment_method,
-        'status'           => 'pending',
-        'payment_status'   => 'unpaid',
-    ]);
+        $totalAmount = $nego->offer_price + $shippingCost;
 
-    foreach ($carts as $cart) {
-        $order->items()->create([
-            'product_id' => $cart->product_id,
-            'quantity'   => $cart->quantity,
-            'price'      => $cart->product->price,
+        $order = Order::create([
+            'user_id'          => auth()->id(),
+            'order_number'     => 'ORD-' . time(),
+            'total_amount'     => $totalAmount,
+            'shipping_address' => $request->shipping_address,
+            'courier'          => $request->courier,
+            'shipping_cost'    => $shippingCost,
+            'payment_method'   => $request->payment_method,
+            'status'           => 'pending',
+            'payment_status'   => 'unpaid',
         ]);
-        $cart->product->update(['status' => 'sold']);
+
+        $order->items()->create([
+            'product_id' => $nego->product_id,
+            'quantity'   => 1,
+            'price'      => $nego->offer_price,
+        ]);
+
+        $nego->update(['is_checked_out' => true]);
+        $nego->product->update(['status' => 'sold']);
+
+    } else {
+        // ===== Checkout normal dari Cart (kode lama, tidak berubah) =====
+        $carts = Cart::with('product')
+            ->where('user_id', auth()->id())
+            ->whereHas('product', function ($q) use ($seller_id) {
+                $q->where('user_id', $seller_id);
+            })
+            ->get();
+
+        if ($carts->isEmpty()) {
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Keranjang kosong!',
+                ], 422);
+            }
+            return redirect()->back()->with('error', 'Keranjang kosong!');
+        }
+
+        $subtotal    = $carts->sum(fn($cart) => $cart->product->price * $cart->quantity);
+        $totalAmount = $subtotal + $shippingCost;
+
+        $order = Order::create([
+            'user_id'          => auth()->id(),
+            'order_number'     => 'ORD-' . time(),
+            'total_amount'     => $totalAmount,
+            'shipping_address' => $request->shipping_address,
+            'courier'          => $request->courier,
+            'shipping_cost'    => $shippingCost,
+            'payment_method'   => $request->payment_method,
+            'status'           => 'pending',
+            'payment_status'   => 'unpaid',
+        ]);
+
+        foreach ($carts as $cart) {
+            $order->items()->create([
+                'product_id' => $cart->product_id,
+                'quantity'   => $cart->quantity,
+                'price'      => $cart->product->price,
+            ]);
+            $cart->product->update(['status' => 'sold']);
+        }
+
+        Cart::where('user_id', auth()->id())
+            ->whereHas('product', fn($q) => $q->where('user_id', $seller_id))
+            ->delete();
     }
 
-    // Hapus cart seller ini
-    Cart::where('user_id', auth()->id())
-        ->whereHas('product', fn($q) => $q->where('user_id', $seller_id))
-        ->delete();
+    \Log::info('Order dibuat, mulai request Snap token', ['order_id' => $order->id, 'order_number' => $order->order_number]);
 
-    // ── Setup Midtrans ────────────────────────────────────────────────
+    // ── Setup Midtrans (sama untuk cart & nego) ─────────────────────
     Config::$serverKey    = config('midtrans.server_key');
     Config::$isProduction = config('midtrans.is_production');
     Config::$isSanitized  = config('midtrans.is_sanitized');
@@ -154,18 +200,16 @@ class OrderController extends Controller
 
     $user = auth()->user();
 
-    // Item details untuk Midtrans
     $itemDetails = [];
     foreach ($order->items as $item) {
         $itemDetails[] = [
             'id'       => 'PROD-' . $item->product_id,
             'price'    => (int) $item->price,
             'quantity' => $item->quantity,
-            'name'     => substr($item->product->name, 0, 50), // max 50 char
+            'name'     => substr($item->product->name, 0, 50),
         ];
     }
 
-    // Tambahkan ongkir sebagai item
     if ($shippingCost > 0) {
         $itemDetails[] = [
             'id'       => 'SHIPPING',
@@ -178,7 +222,7 @@ class OrderController extends Controller
     $params = [
         'transaction_details' => [
             'order_id'     => $order->order_number,
-            'gross_amount' => (int) $totalAmount,
+            'gross_amount' => (int) $order->total_amount,
         ],
         'customer_details' => [
             'first_name' => $user->name,
@@ -191,16 +235,32 @@ class OrderController extends Controller
     try {
         $snapToken = Snap::getSnapToken($params);
         $order->update(['snap_token' => $snapToken]);
+
+        \Log::info('Snap token berhasil dibuat', ['order_id' => $order->id, 'snap_token' => $snapToken]);
+
     } catch (\Exception $e) {
-        // Jika Midtrans gagal, tetap lanjut ke halaman pembayaran
-        // dengan token null (bisa retry)
-        \Log::error('Midtrans error: ' . $e->getMessage());
-        // TODO: hapus baris flash ini setelah selesai debugging —
-        // jangan tampilkan detail exception ke user di production.
+        \Log::error('Midtrans error: ' . $e->getMessage(), ['order_id' => $order->id]);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal memproses pembayaran: ' . $e->getMessage(),
+            ], 500);
+        }
+
         session()->flash('midtrans_error', $e->getMessage());
+        return redirect()->route('orders.payment', $order->id);
     }
 
-    // Redirect ke halaman pembayaran
+    if ($request->wantsJson()) {
+        return response()->json([
+            'success'      => true,
+            'snap_token'   => $snapToken,
+            'order_id'     => $order->id,
+            'order_number' => $order->order_number,
+        ]);
+    }
+
     return redirect()->route('orders.payment', $order->id);
 }
 
@@ -323,7 +383,7 @@ public function handleMidtransCallback(Request $request)
 
         // Kembalikan status produk ke active
         foreach ($order->items as $item) {
-            $item->product->update(['status' => 'active']);
+            $item->product->update(['status' => 'available']);
         }
 
         return back()->with('success', 'Pesanan berhasil dibatalkan.');

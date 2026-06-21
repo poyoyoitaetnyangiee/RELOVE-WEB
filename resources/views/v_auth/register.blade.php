@@ -1,6 +1,6 @@
 @extends('v_layouts.auth')
 
-@section('title', 'Daftar')
+@section('title', 'Daftar —')
 
 @section('content')
 <div class="min-h-screen flex">

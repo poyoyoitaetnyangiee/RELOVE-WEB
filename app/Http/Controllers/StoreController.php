@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Models\Product;
+use App\Models\Review;
 use Illuminate\Http\Request;
 
 class StoreController extends Controller
@@ -54,7 +55,20 @@ class StoreController extends Controller
         // Statistik toko
         $totalProducts = Product::where('user_id', $user->id)->where('status', 'available')->count();
         $totalSold = Product::where('user_id', $user->id)->where('status', 'sold')->count();
-        
-        return view('v_store.show', compact('user', 'products', 'categories', 'totalProducts', 'totalSold'));
+
+        // Ulasan toko (penjual)
+        $reviewsQuery  = Review::where('seller_id', $user->id);
+        $totalReviews  = (clone $reviewsQuery)->count();
+        $averageRating = $totalReviews > 0 ? round((clone $reviewsQuery)->avg('rating'), 1) : 0;
+
+        $reviews = (clone $reviewsQuery)
+            ->with(['user', 'product'])
+            ->latest()
+            ->paginate(8, ['*'], 'reviews_page');
+
+        return view('v_store.show', compact(
+            'user', 'products', 'categories', 'totalProducts', 'totalSold',
+            'reviews', 'totalReviews', 'averageRating'
+        ));
     }
 }

@@ -30,7 +30,12 @@ class AuthController extends Controller
 
         if (Auth::attempt($credentials)) {
             $request->session()->regenerate();
-            return redirect()->intended('/dashboard');
+
+            if (Auth::user()->role === 'admin') {
+                return redirect()->route('admin.dashboard');
+            }
+
+            return redirect()->intended('/beranda');
         }
 
         return back()->withErrors([
@@ -51,7 +56,8 @@ class AuthController extends Controller
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
-            'phone' => $request->phone
+            'phone' => $request->phone,
+            'role' => 'buyer',
         ]);
 
         Auth::login($user);
@@ -67,17 +73,11 @@ class AuthController extends Controller
         return redirect('/');
     }
 
-    /**
-     * Redirect user ke halaman consent Google.
-     */
     public function redirectToGoogle()
     {
         return Socialite::driver('google')->redirect();
     }
 
-    /**
-     * Tangani callback dari Google setelah user setuju.
-     */
     public function handleGoogleCallback(Request $request)
     {
         try {
@@ -88,13 +88,11 @@ class AuthController extends Controller
             ]);
         }
 
-        // Cari user berdasarkan google_id ATAU email yang sama (akun lama)
         $user = User::where('google_id', $googleUser->getId())
             ->orWhere('email', $googleUser->getEmail())
             ->first();
 
         if ($user) {
-            // Akun sudah ada (mungkin daftar manual sebelumnya) -> tautkan google_id
             if (!$user->google_id) {
                 $user->google_id = $googleUser->getId();
                 if (!$user->avatar) {
@@ -103,17 +101,21 @@ class AuthController extends Controller
                 $user->save();
             }
         } else {
-            // User baru -> buat akun otomatis
             $user = User::create([
                 'name' => $googleUser->getName() ?: $googleUser->getNickname(),
                 'email' => $googleUser->getEmail(),
                 'google_id' => $googleUser->getId(),
                 'avatar' => $googleUser->getAvatar(),
                 'password' => Hash::make(Str::random(32)),
+                'role' => 'buyer',
             ]);
         }
 
         Auth::login($user, true);
+
+        if ($user->role === 'admin') {
+            return redirect()->route('admin.dashboard');
+        }
 
         return redirect()->intended('/dashboard');
     }

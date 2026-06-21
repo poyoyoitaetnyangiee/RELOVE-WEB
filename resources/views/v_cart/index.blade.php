@@ -1,9 +1,14 @@
 @extends('v_layouts.app')
 
-@section('title', 'Keranjangmu')
+@section('title', 'Keranjangmu —')
 
 @section('content')
-<div class="max-w-5xl mx-auto py-8 px-4">
+<div class="max-w-4xl mx-auto py-8 px-4">
+    <div class="flex items-center justify-between mb-6">
+        <h1 class="text-2xl font-bold">
+            Keranjang Saya
+        </h1>
+    </div>
 
     @if($cartItems->isEmpty())
         {{-- ======== EMPTY STATE ======== --}}
@@ -73,7 +78,7 @@
                                 <div class="flex gap-4 px-6 py-4">
 
                                     {{-- Product Image --}}
-                                    <img src="{{ asset('storage/' . json_decode($item->product->images)[0]) }}"
+                                    <img src="{{ asset('storage/' . ($item->product->images)[0]) }}"
                                          alt="{{ $item->product->name }}"
                                          class="w-28 h-28 object-cover rounded-xl flex-shrink-0">
 

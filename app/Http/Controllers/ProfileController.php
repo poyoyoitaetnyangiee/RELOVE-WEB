@@ -22,6 +22,8 @@ class ProfileController extends Controller
             'name' => 'required|string|max:255',
             'phone' => 'nullable|string',
             'address' => 'nullable|string',
+            'store_name'        => 'nullable|string|max:255',
+            'store_description' => 'nullable|string|max:1000',
             'avatar' => 'nullable|image|mimes:jpeg,png,jpg|max:2048'
         ]);
 
@@ -34,6 +36,8 @@ class ProfileController extends Controller
             'name' => $request->name,
             'phone' => $request->phone,
             'address' => $request->address,
+            'store_name'            => $request->store_name,
+            'store_description'     => $request->store_description,
             'rajaongkir_city_id'    => $request->rajaongkir_city_id    ?: $user->rajaongkir_city_id,
         'rajaongkir_city_label' => $request->rajaongkir_city_label ?: $user->rajaongkir_city_label,
         ]);

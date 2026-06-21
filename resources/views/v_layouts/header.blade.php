@@ -6,8 +6,8 @@
 
     $navCategories = [
         ['label' => 'Semua',     'value' => null],
-        ['label' => 'Wanita',    'value' => 'wanita'],
-        ['label' => 'Pria',      'value' => 'pria'],
+        ['label' => 'Wanita',    'value' => 'fashion-wanita'],
+        ['label' => 'Pria',      'value' => 'fashion-pria'],
         ['label' => 'Branded',   'value' => 'branded'],
         ['label' => 'Aksesoris', 'value' => 'aksesoris'],
         ['label' => '🔥 Sale',   'value' => 'sale', 'highlight' => true],
@@ -297,6 +297,16 @@
     </a>
     <a href="{{ route('my.negotiations') }}"
    class="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 transition-colors">
+
+   <svg width="16" height="16" viewBox="0 0 24 24" fill="#6b7280"
+         style="transition:transform .2s;"
+         onmouseover="this.style.transform='scale(1.12)'"
+         onmouseout="this.style.transform='scale(1)'">
+        <path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5
+                 c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5
+                 s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5
+                 l-2 2v1h16v-1l-2-2z"/>
+    </svg>
 
     <span style="font-size:.875rem;color:#374151;">
         Nego Saya

@@ -1,10 +1,10 @@
 @extends('v_layouts.app')
 
-@section('title', 'Explore Produk')
+@section('title', 'Explore Produk —')
 
 @section('content')
 <div class="max-w-7xl mx-auto">
-    <h1 class="text-3xl font-bold mb-8 text-gray-800">Explore Produk</h1>
+    <h1 class="text-3xl font-bold mb-8 text-gray-800">🛍️ Explore Produk</h1>
     
     <!-- Filter Section -->
     <div class="bg-white rounded-lg shadow p-6 mb-8">
@@ -113,10 +113,10 @@
                 <!-- Tombol -->
                 <div class="flex gap-3 items-end">
                     <button type="submit" class="btn-primary text-white px-6 py-2 rounded-lg font-semibold">
-                        <i class="fas fa-search"></i> Cari Produk
+                        <i class="fas fa-search"></i> 🔍 Cari Produk
                     </button>
                     <a href="{{ route('explore') }}" class="bg-gray-500 text-white px-6 py-2 rounded-lg font-semibold hover:bg-gray-600">
-                        <i class="fas fa-undo-alt"></i> Reset Filter
+                        <i class="fas fa-undo-alt"></i> 🔄 Reset Filter
                     </a>
                 </div>
             </div>
@@ -145,7 +145,7 @@
                          alt="{{ $product->name }}"
                          class="w-full h-full object-cover group-hover:scale-110 transition duration-300">
                     <span class="absolute top-2 right-2 bg-white/90 backdrop-blur-sm px-2 py-1 rounded-full text-xs font-semibold text-pink-500">
-                        <i class="fas fa-eye"></i> {{ $product->views }}
+                         👀 {{ $product->views }}
                     </span>
                 </div>
                 
@@ -154,23 +154,23 @@
                     <div class="flex flex-wrap gap-1 mb-2">
                         @if($product->brand)
                             <span class="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded-full">
-                                <i class="fas fa-tag"></i> {{ $product->brand }}
+                                 {{ $product->brand }}
                             </span>
                         @endif
                         @if($product->product_type)
                             <span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full">
-                                <i class="fas fa-tshirt"></i> 
+                                
                                 {{ ucfirst(str_replace('_', ' ', $product->product_type)) }}
                             </span>
                         @endif
                         <!-- Nama Toko/Penjual -->
                         @if($product->user->store_name)
                             <span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full">
-                                <i class="fas fa-store"></i> {{ $product->user->store_name }}
+                                 {{ $product->user->store_name }}
                             </span>
                         @else
                             <span class="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-full">
-                                <i class="fas fa-user"></i> {{ $product->user->name }}
+                                 {{ $product->user->name }}
                             </span>
                         @endif
                     </div>
@@ -195,7 +195,7 @@
                         <form action="{{ route('cart.add', $product) }}" method="POST" class="flex-1">
                             @csrf
                             <button type="submit" class="w-full btn-primary text-white rounded-lg py-2 text-sm font-semibold">
-                                <i class="fas fa-cart-plus"></i> Beli
+                                Beli
                             </button>
                         </form>
                     </div>
@@ -204,9 +204,9 @@
         @empty
             <div class="col-span-4 text-center py-12">
                 <i class="fas fa-box-open text-6xl text-gray-300 mb-4"></i>
-                <p class="text-gray-500 text-lg">Tidak ada produk yang ditemukan</p>
+                <p class="text-gray-500 text-lg">📭 Tidak ada produk yang ditemukan</p>
                 <a href="{{ route('explore') }}" class="btn-primary inline-block text-white px-6 py-2 rounded-lg mt-4">
-                    Reset Filter
+                    🔄 Reset Filter
                 </a>
             </div>
         @endforelse
